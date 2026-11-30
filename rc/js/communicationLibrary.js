@@ -113,7 +113,7 @@ let $658dd4aad82ee593$var$objectCreationFlushTimer;
  *
  * @param data The outcome of the object creation.
  * @param origin The origin the event came from.
- */ function $658dd4aad82ee593$var$handleObjectCreationEvent(data, origin) {
+ */ function $658dd4aad82ee593$export$d797f4ee97e32875(data, origin) {
     if ($658dd4aad82ee593$var$onObjectCreationCallback && $658dd4aad82ee593$var$objectCreationFlushTimer === undefined) {
         $658dd4aad82ee593$var$deliverObjectCreationEvent(data);
         return;
@@ -170,7 +170,7 @@ window.addEventListener("message", $658dd4aad82ee593$export$221b191fcfaf22a, fal
     } else if (type === "onUpdate") // React to osid selection changes here.
     $658dd4aad82ee593$var$onUpdateCallback(data);
     else if (type === "objectCreation") // Outcome of an object creation started with createNew.
-    $658dd4aad82ee593$var$handleObjectCreationEvent(data, event.origin);
+    $658dd4aad82ee593$export$d797f4ee97e32875(data, event.origin);
     return true;
 }
 /**
@@ -302,7 +302,8 @@ window.addEventListener("message", $658dd4aad82ee593$export$221b191fcfaf22a, fal
  * the dashlet and the rich client, ensuring that dashlets can operate in a consistent way regardless of 
  * whether they are running in the web or rich client environment. It also includes mechanisms for testing
  * and for handling differences between modal dialogs and standard dashlets.
- */ let $afb4b18a79603b02$var$onInitCallback = null;
+ */ 
+let $afb4b18a79603b02$var$onInitCallback = null;
 let $afb4b18a79603b02$var$onUpdateCallback = null;
 let $afb4b18a79603b02$var$dashletCache = null; // static data from rich client only one time for a dashlet
 let $afb4b18a79603b02$var$modalDialog = false;
@@ -485,9 +486,21 @@ let $afb4b18a79603b02$var$lastMappedDashletData = null;
     }
 }
 /**
+ * Hands the outcome of a createNew call, posted by the rich client as a web message, to the objectCreation callback.
+ * The type is dropped, because results in the webclient carry none.
+ *
+ * @param {MessageEvent} event web message from the rich client.
+ * @private
+ */ function $afb4b18a79603b02$var$internalOnObjectCreation(event) {
+    if (event.data?.type !== "objectCreation") return;
+    const { type: type, ...result } = event.data;
+    (0, $658dd4aad82ee593$export$d797f4ee97e32875)(result);
+}
+/**
  * Embed a function to the html file as the rich client looks up for a function
  * named osDashletInit in it. For this example we find that this is a clean solution
- * instead of placing it directly into the html file.
+ * instead of placing it directly into the html file. The outcomes of createNew come
+ * as a web message on window.chrome.webview instead.
  *
  * @private
  */ function $afb4b18a79603b02$export$c6ba16edd0a0ecfe() {
@@ -498,6 +511,7 @@ let $afb4b18a79603b02$var$lastMappedDashletData = null;
     script.type = "text/javascript";
     script.innerText = "function osDashletInit(data) { return window.internalOnInitUpdate(data); } function onInit(data) { return window.internalOnInitUpdate(data); }";
     document.getElementsByTagName("head")[0].appendChild(script);
+    window.chrome?.webview?.addEventListener("message", $afb4b18a79603b02$var$internalOnObjectCreation);
 }
 /**
  * Call the method directly to register ourselves directly on the window object.
@@ -538,6 +552,8 @@ let $afb4b18a79603b02$var$lastMappedDashletData = null;
             return $afb4b18a79603b02$var$setDialogCaption(payload);
         case "getWorkflowVariableByName":
             return $afb4b18a79603b02$var$getWorkflowVariableByName(payload);
+        case "createNew":
+            return $afb4b18a79603b02$var$createNew(payload);
         default:
             return undefined;
     }
@@ -670,6 +686,53 @@ let $afb4b18a79603b02$var$lastMappedDashletData = null;
  */ async function $afb4b18a79603b02$var$getWorkflowVariableByName(payload) {
     const response = JSON.parse(await window.osClient.getWorkflowVariableByName(payload[1][0]));
     return response;
+}
+/**
+ * Documentation see communication-library.js. The call blocks the page until the rich client answers, so no timer
+ * runs. A reply without our requestId comes from a client without createNew and returns undefined.
+ *
+ * @private
+ */ async function $afb4b18a79603b02$var$createNew(payload) {
+    const params = payload[1];
+    const { file: file, requestId: requestId } = params;
+    const json = JSON.stringify(Object.prototype.toString.call(file?.data) === "[object ArrayBuffer]" ? {
+        ...params,
+        file: {
+            ...file,
+            data: $afb4b18a79603b02$var$toBase64(file.data)
+        }
+    } : params);
+    let reply;
+    try {
+        reply = JSON.parse(await window.osClient.osjxCreateNewDMSObject(json));
+    } catch (error) {
+        console.log("createNew: the enaio client call failed", error);
+        return undefined;
+    }
+    if (reply?.requestId !== requestId) return undefined;
+    if (reply.errorCode) {
+        const { errorCode: errorCode, message: message } = reply;
+        throw {
+            errorCode: errorCode,
+            message: message,
+            requestId: requestId
+        };
+    }
+    return {
+        requestId: requestId
+    };
+}
+/**
+ * Encodes the file content as plain Base64 for the rich client. In chunks, because String.fromCharCode takes only
+ * a limited number of arguments.
+ *
+ * @param {ArrayBuffer} arrayBuffer the file content.
+ * @private
+ */ function $afb4b18a79603b02$var$toBase64(arrayBuffer) {
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = "";
+    for(let offset = 0; offset < bytes.length; offset += 0x8000)binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+    return btoa(binary);
 }
 /**
  * Calculate the mainType and objectType from objectTypeId and add the properties to the
@@ -862,7 +925,7 @@ function $afb4b18a79603b02$var$sleep(ms) {
 }
 
 
-const $ef141d0eea51192c$var$version = "2.0.8-rc3";
+const $ef141d0eea51192c$var$version = "2.0.9-rc1";
 /**
  * Registers an onInit callback which is executed once the dashlet is initialized.
  * 
@@ -999,7 +1062,8 @@ const $ef141d0eea51192c$var$version = "2.0.8-rc3";
 // Time to wait for the first reply of the webclient to createNew. Older webclients do not reply at all.
 const $ef141d0eea51192c$var$CREATE_NEW_TIMEOUT_MS = 10000;
 /**
- * Opens the webclient's form for a new object, pre-filled with params. Only for dashlets in the enaio® webclient.
+ * Opens the client's form for a new object, pre-filled with params. For dashlets in the enaio® webclient and in the
+ * enaio® client 13.0 and later.
  *
  * @param {{
  *   objectTypeId?: string,
@@ -1007,10 +1071,10 @@ const $ef141d0eea51192c$var$CREATE_NEW_TIMEOUT_MS = 10000;
  *   mainType?: string,
  *   indexData?: Array<{internalName: string, value: string|Array<Array<string>>}>,
  *   file?: {name: string, type: string, data: ArrayBuffer}
- * }} params handed over to the webclient as given, the fields are described in the readme.
- * @returns {Promise<{requestId: string}>} once the webclient accepts; the outcome follows at registerOnObjectCreationCallback.
- * @throws {{errorCode: string, message: string, requestId: string}} the webclient's refusal, or NOT_SUPPORTED in the
- * rich client, in a modal dialog or without a reply within 10 seconds. Details in the readme.
+ * }} params handed over to the client as given, the fields are described in the readme.
+ * @returns {Promise<{requestId: string}>} once the client accepts; the outcome follows at registerOnObjectCreationCallback.
+ * @throws {{errorCode: string, message: string, requestId: string}} the client's refusal, or NOT_SUPPORTED from a
+ * client without createNew, in a modal dialog or without a reply within 10 seconds. Details in the readme.
  */ async function $ef141d0eea51192c$export$c3d14ad0cd7f735c(params) {
     // The requestId is internal: one passed in params is overwritten by the generated one.
     const requestId = $ef141d0eea51192c$var$createRequestId();
@@ -1019,10 +1083,15 @@ const $ef141d0eea51192c$var$CREATE_NEW_TIMEOUT_MS = 10000;
             message: message,
             requestId: requestId
         });
-    if (window.osClient) throw notSupported("createNew is not supported in the enaio rich client");
     if ($ef141d0eea51192c$export$cebb092bf393cc5()) throw notSupported("createNew is not supported in a modal dialog");
     // Called directly and not through sendClientMessage, because the timeout only exists for the webclient.
-    const result = await $658dd4aad82ee593$export$7980e63f750e794e([
+    const result = window.osClient ? await $afb4b18a79603b02$export$1079770825fa94d6([
+        "createNew",
+        {
+            ...params,
+            requestId: requestId
+        }
+    ]) : await $658dd4aad82ee593$export$7980e63f750e794e([
         "createNew",
         {
             ...params,

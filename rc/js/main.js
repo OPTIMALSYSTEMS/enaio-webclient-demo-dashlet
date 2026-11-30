@@ -207,7 +207,7 @@ async function createNew(callJson) {
         const call = file ? {...params, file: {name: file.name, type: file.type, data: fileData}} : params;
         const {requestId} = await lib.createNew(call);
         outcome.append(outcomeRow("info", "Angenommen", ...idParts(["requestId", requestId]),
-            ...textLines("Der Webclient öffnet den Neuanlage-Dialog, das Ergebnis folgt per Callback.")));
+            ...textLines("Der Neuanlage-Dialog öffnet sich, das Ergebnis folgt per Callback.")));
     } catch (error) {
         if (reachesCallback(error)) {
             return;

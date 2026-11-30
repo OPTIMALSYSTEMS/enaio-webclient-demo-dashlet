@@ -36,6 +36,6 @@
         "node": ">=14.0.0"
     },
     "dependencies": {
-        "@enaio-client/communication-library": "2.0.8-rc3"
+        "@enaio-client/communication-library": "2.0.9-rc1"
     }
 }
