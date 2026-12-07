@@ -1,6 +1,6 @@
 import * as action from "./main.js";
 
-// Currently available actions that can be executed in the enaio® webclient.
+// Currently available actions that can be executed in the enaio® webclient or richclient.
 
 document
   .getElementById("openLocation")

@@ -20,15 +20,15 @@ const CREATE_NEW_ERROR_TEXTS = {
     PARENT_NOT_FOUND: "Der Standort mit dieser parentId wurde nicht gefunden.",
     NOT_ALLOWED_AT_LOCATION: "An diesem Standort kann das Objekt nicht angelegt werden.",
     TYPE_NOT_IN_CABINET: "Der Objekttyp gehört nicht zum Schrank des Standorts.",
-    MODAL_DIALOG_OPEN: "Im Webclient ist gerade ein anderer Dialog geöffnet.",
+    MODAL_DIALOG_OPEN: "Es ist gerade ein anderer Dialog geöffnet.",
     CREATE_IN_PROGRESS: "Ein Neuanlage-Dialog ist schon offen, oder ein anderer Aufruf läuft noch.",
     CREATE_FORM_NOT_OPENED: "Der Neuanlage-Dialog konnte nicht geöffnet werden.",
-    NOT_SUPPORTED: "createNew ist hier nicht verfügbar, oder der Webclient hat nicht innerhalb von 10 Sekunden geantwortet."
+    NOT_SUPPORTED: "createNew ist hier nicht verfügbar. Im Webclient kann der Grund auch sein, dass innerhalb von 10 Sekunden keine Antwort kam."
 };
 
 /**
- * Initialize the dashlet by feeding it incoming enaio® webclient data. The method has no return value.
- * @param data an object which contains enaio® webclient properties that the dashlet can use to enrich itself.
+ * Initialize the dashlet by feeding it incoming enaio® webclient or richclient data. The method has no return value.
+ * @param data an object which contains enaio® webclient or richclient properties that the dashlet can use to enrich itself.
  */
 function initDashlet(data) {
     console.log("🚀 ~ DashletInfo ~ data:", data)
@@ -178,7 +178,7 @@ function renderLastOpenHitListByIdsCall() {
 }
 
 /**
- * Call createNew with the call typed as JSON and the chosen file, and show whether the webclient accepted it.
+ * Call createNew with the call typed as JSON and the chosen file, and show whether the enaio® webclient or richclient accepted it.
  * @param callJson the parameters of createNew as JSON text.
  */
 async function createNew(callJson) {
@@ -222,7 +222,7 @@ async function createNew(callJson) {
 }
 
 /**
- * Whether the objectCreation callback also reports this rejection: every refusal by the webclient reaches it, NOT_SUPPORTED
+ * Whether the objectCreation callback also reports this rejection: every refusal by the enaio® webclient or richclient reaches it, NOT_SUPPORTED
  * and errors of the browser do not.
  */
 function reachesCallback(error) {
@@ -230,7 +230,7 @@ function reachesCallback(error) {
 }
 
 /**
- * Show the outcome of a createNew call, sent by the enaio® webclient only to the dashlet which made the call.
+ * Show the outcome of a createNew call, sent by the enaio® webclient or richclient only to the dashlet which made the call.
  * @param objectCreation the requestId and creationState of the call, plus the fields of that creationState.
  */
 function showObjectCreation(objectCreation) {
@@ -294,7 +294,8 @@ function successRows(objectCreation) {
 }
 
 /**
- * The German text for the errorCode of a refusal or an error event, then its English message from the webclient or the library.
+ * The German text for the errorCode of a refusal or an error event, then its English message from the webclient or the library,
+ * or the message of the enaio® richclient.
  */
 function errorLines(error) {
     const text = error?.errorCode ? CREATE_NEW_ERROR_TEXTS[error.errorCode] ?? "" : "Der Aufruf konnte nicht gesendet werden.";
